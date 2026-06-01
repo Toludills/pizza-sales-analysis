@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pizza Sales Dashboard 2015</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #1a1a2e; color: #eee; min-height: 100vh; }
+
+  header {
+    background: linear-gradient(135deg, #c0392b, #e74c3c);
+    padding: 24px 32px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  header h1 { font-size: 1.7rem; font-weight: 700; letter-spacing: 0.5px; }
+  header p { font-size: 0.9rem; opacity: 0.85; margin-top: 3px; }
+  .pizza-icon { font-size: 2.4rem; }
+
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    padding: 24px 32px 0;
+  }
+  .kpi {
+    background: #16213e;
+    border-radius: 12px;
+    padding: 20px;
+    border-left: 4px solid #e74c3c;
+    text-align: center;
+  }
+  .kpi .value { font-size: 1.8rem; font-weight: 700; color: #e74c3c; }
+  .kpi .label { font-size: 0.8rem; color: #aaa; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    padding: 24px 32px;
+  }
+  .chart-card {
+    background: #16213e;
+    border-radius: 14px;
+    padding: 20px 24px;
+  }
+  .chart-card.wide { grid-column: span 2; }
+  .chart-card h2 { font-size: 1rem; font-weight: 600; margin-bottom: 16px; color: #ccc; }
+
+  canvas { max-height: 280px; }
+
+  .tables-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    padding: 0 32px 32px;
+  }
+  .table-card {
+    background: #16213e;
+    border-radius: 14px;
+    padding: 20px 24px;
+  }
+  .table-card h2 { font-size: 1rem; font-weight: 600; margin-bottom: 14px; color: #ccc; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th { text-align: left; padding: 8px 10px; color: #aaa; border-bottom: 1px solid #2a2a4a; font-weight: 500; }
+  td { padding: 9px 10px; border-bottom: 1px solid #1e1e3a; }
+  tr:last-child td { border-bottom: none; }
+  .rank { color: #e74c3c; font-weight: 700; }
+  .bar-bg { background: #0f3460; border-radius: 4px; height: 7px; margin-top: 4px; }
+  .bar-fill { background: #e74c3c; border-radius: 4px; height: 7px; }
+
+  @media (max-width: 900px) {
+    .kpi-row, .charts-grid, .tables-row { grid-template-columns: 1fr 1fr; }
+    .chart-card.wide { grid-column: span 1; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="pizza-icon">🍕</div>
+  <div>
+    <h1>Pizza Sales Dashboard</h1>
+    <p>Full Year 2015 · 48,620 orders · Data Analyst Project</p>
+  </div>
+</header>
+
+<div class="kpi-row">
+  <div class="kpi"><div class="value">$817,860</div><div class="label">Total Revenue</div></div>
+  <div class="kpi"><div class="value">48,620</div><div class="label">Total Orders</div></div>
+  <div class="kpi"><div class="value">$17.84</div><div class="label">Avg Order Value</div></div>
+  <div class="kpi"><div class="value">32</div><div class="label">Pizza Varieties</div></div>
+</div>
+
+<div class="charts-grid">
+
+  <!-- Monthly Revenue -->
+  <div class="chart-card wide">
+    <h2>📅 Monthly Revenue</h2>
+    <canvas id="monthlyChart"></canvas>
+  </div>
+
+  <!-- Revenue by Category -->
+  <div class="chart-card">
+    <h2>🗂️ Revenue by Category</h2>
+    <canvas id="categoryChart"></canvas>
+  </div>
+
+  <!-- Orders by Size -->
+  <div class="chart-card">
+    <h2>📐 Orders by Size</h2>
+    <canvas id="sizeChart"></canvas>
+  </div>
+
+  <!-- Peak Hours -->
+  <div class="chart-card wide">
+    <h2>⏰ Peak Ordering Hours</h2>
+    <canvas id="hourlyChart"></canvas>
+  </div>
+
+</div>
+
+<div class="tables-row">
+
+  <!-- Top 10 Pizzas -->
+  <div class="table-card">
+    <h2>🏆 Top 10 Pizzas by Revenue</h2>
+    <table>
+      <thead><tr><th>#</th><th>Pizza</th><th>Revenue</th></tr></thead>
+      <tbody id="topTable"></tbody>
+    </table>
+  </div>
+
+  <!-- Bottom 5 -->
+  <div class="table-card">
+    <h2>📉 Bottom 5 Pizzas by Revenue</h2>
+    <table>
+      <thead><tr><th>#</th><th>Pizza</th><th>Revenue</th></tr></thead>
+      <tbody id="bottomTable"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+const COLORS = {
+  red: '#e74c3c',
+  redLight: 'rgba(231,76,60,0.18)',
+  blue: '#3498db',
+  green: '#2ecc71',
+  orange: '#f39c12',
+  purple: '#9b59b6',
+  teal: '#1abc9c',
+};
+
+// Monthly Revenue
+const monthlyLabels = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const monthlyData = [64055.10, 65349.35, 70397.10, 67834.00, 71402.75, 68230.50, 72557.90, 68278.25, 64180.10, 67241.15, 70395.35, 67938.50];
+
+new Chart(document.getElementById('monthlyChart'), {
+  type: 'bar',
+  data: {
+    labels: monthlyLabels,
+    datasets: [{
+      label: 'Revenue ($)',
+      data: monthlyData,
+      backgroundColor: monthlyData.map((v,i) => v === Math.max(...monthlyData) ? COLORS.red : 'rgba(231,76,60,0.5)'),
+      borderRadius: 6,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: '#2a2a4a' }, ticks: { color: '#aaa' } },
+      y: { grid: { color: '#2a2a4a' }, ticks: { color: '#aaa', callback: v => '$' + (v/1000).toFixed(0) + 'k' } }
+    }
+  }
+});
+
+// Category Doughnut
+new Chart(document.getElementById('categoryChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Classic', 'Supreme', 'Chicken', 'Veggie'],
+    datasets: [{
+      data: [220053, 208197, 195920, 193690],
+      backgroundColor: [COLORS.red, COLORS.blue, COLORS.orange, COLORS.green],
+      borderWidth: 0,
+      hoverOffset: 8
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { labels: { color: '#ccc', padding: 16 } },
+      tooltip: { callbacks: { label: ctx => ' $' + ctx.parsed.toLocaleString() } }
+    }
+  }
+});
+
+// Size Bar (horizontal)
+new Chart(document.getElementById('sizeChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Large', 'Medium', 'Small', 'XL', 'XXL'],
+    datasets: [{
+      label: 'Qty Sold',
+      data: [18956, 15635, 14403, 552, 28],
+      backgroundColor: [COLORS.red, COLORS.blue, COLORS.orange, COLORS.green, COLORS.purple],
+      borderRadius: 6,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: '#2a2a4a' }, ticks: { color: '#aaa' } },
+      y: { grid: { color: 'transparent' }, ticks: { color: '#ccc' } }
+    }
+  }
+});
+
+// Hourly Line
+const hourlyLabels = Array.from({length: 24}, (_,i) => i + ':00');
+const hourlyData = [0,0,0,0,0,0,0,0,0,5,1254,4690,6776,6413,3611,3000,2520,5211,5417,4406,2838,1605,706,186];
+
+new Chart(document.getElementById('hourlyChart'), {
+  type: 'line',
+  data: {
+    labels: hourlyLabels,
+    datasets: [{
+      label: 'Pizzas Ordered',
+      data: hourlyData,
+      borderColor: COLORS.red,
+      backgroundColor: COLORS.redLight,
+      fill: true,
+      tension: 0.4,
+      pointRadius: 3,
+      pointBackgroundColor: COLORS.red,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: '#2a2a4a' }, ticks: { color: '#aaa' } },
+      y: { grid: { color: '#2a2a4a' }, ticks: { color: '#aaa' } }
+    }
+  }
+});
+
+// Top 10 table
+const top10 = [
+  ['The Thai Chicken Pizza', 43434.25],
+  ['The Barbecue Chicken Pizza', 42768.00],
+  ['The California Chicken Pizza', 41409.50],
+  ['The Classic Deluxe Pizza', 38180.50],
+  ['The Spicy Italian Pizza', 34831.25],
+  ['The Southwest Chicken Pizza', 26335.00],
+  ['The Italian Supreme Pizza', 25873.00],
+  ['The Five Cheese Pizza', 26066.50],
+  ['The Four Cheese Pizza', 24870.00],
+  ['The Chicken Alfredo Pizza', 24205.50],
+];
+const maxRev = top10[0][1];
+const tbody = document.getElementById('topTable');
+top10.forEach(([name, rev], i) => {
+  const pct = (rev/maxRev*100).toFixed(0);
+  tbody.innerHTML += `<tr>
+    <td class="rank">${i+1}</td>
+    <td>${name}<div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div></td>
+    <td>$${rev.toLocaleString()}</td>
+  </tr>`;
+});
+
+// Bottom 5 table
+const bottom5 = [
+  ['The Brie Carre Pizza', 11588.50],
+  ['The Green Garden Pizza', 13955.75],
+  ['The Spinach Supreme Pizza', 15277.75],
+  ['The Mediterranean Pizza', 15360.50],
+  ['The Spinach Pesto Pizza', 15596.00],
+];
+const tbody2 = document.getElementById('bottomTable');
+bottom5.forEach(([name, rev], i) => {
+  tbody2.innerHTML += `<tr>
+    <td class="rank">${i+1}</td>
+    <td>${name}</td>
+    <td style="color:#e74c3c">$${rev.toLocaleString()}</td>
+  </tr>`;
+});
+</script>
+
+</body>
+</html>
