@@ -209,7 +209,7 @@ Five prioritised, data-backed recommendations covering staffing, menu engineerin
 **Oluwatosin Eleja**  
 Aspiring Data Analyst  
 
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-blue?logo=linkedin)](https://linkedin.com/)
+[![LinkedIn](linkedin.com/in/oluwatosineleja)
 [![GitHub](https://img.shields.io/badge/GitHub-Follow-black?logo=github)](https://github.com/)
 
 ---
