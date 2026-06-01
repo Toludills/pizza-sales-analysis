@@ -117,7 +117,7 @@ pizza-sales-analysis/
 
 ### 1. Clone the repository
 ```bash
-git clone https://github.com/YOUR_USERNAME/pizza-sales-analysis.git
+git clone https://github.com/Toludills/pizza-sales-analysis.git
 cd pizza-sales-analysis
 ```
 
