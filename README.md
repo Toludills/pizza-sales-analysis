@@ -207,10 +207,10 @@ Five prioritised, data-backed recommendations covering staffing, menu engineerin
 ## 👤 Author
 
 **Oluwatosin Eleja**  
-Aspiring Data Analyst  
+Data Analyst  
 
-[![LinkedIn](linkedin.com/in/oluwatosineleja)
-[![GitHub](https://img.shields.io/badge/GitHub-Follow-black?logo=github)](https://github.com/)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0077B5?style=flat&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/oluwatosineleja)
+[![GitHub](https://img.shields.io/badge/GitHub-Follow-black?style=flat&logo=github&logoColor=white)](https://github.com/Toludills)
 
 ---
 
